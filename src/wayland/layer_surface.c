@@ -2,13 +2,13 @@
 
 #include "wlr-layer-shell-unstable-v1-client.h"
 
-#include "../app.h"
+#include "../trumpet.h"
 
 static void layer_surface_configure(void *data, 
                                     struct zwlr_layer_surface_v1 *layer_surface,
                                     uint32_t serial, uint32_t width, 
                                     uint32_t height) {
-    struct state *s = data;
+    struct trumpet_state *s = data;
 
     zwlr_layer_surface_v1_ack_configure(layer_surface, serial);
     s->configured = true;

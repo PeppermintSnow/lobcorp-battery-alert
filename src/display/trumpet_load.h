@@ -4,8 +4,8 @@
 #include <png.h>
 #include <stdint.h>
 
-#include "../app.h"
+#include "../trumpet.h"
 
-int trumpet_load(state_t *s, const char *assets_path, const char trumpet);
+int trumpet_load(trumpet_state_t *s, uint8_t level);
 
 #endif

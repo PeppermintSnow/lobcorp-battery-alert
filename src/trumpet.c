@@ -1,16 +1,23 @@
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/mman.h>
 #include <unistd.h>
-#include <wayland-client-protocol.h>
 
-#include "app.h"
 #include "wayland/layer_surface.h"
 #include "wayland/registry.h"
 #include "wayland/shm.h"
 #include "wlr-layer-shell-unstable-v1-client.h"
 
-void app_init(state_t *s) {
+#include "trumpet.h"
+
+#include "audio/trumpet_play.h"
+#include "display/trumpet_load.h"
+#include "display/trumpet_render.h"
+#include "wayland/frame_callback.h"
+
+void trumpet_init(trumpet_state_t *s) {
+    // init
     s->running = true;
 
     s->display = wl_display_connect(NULL);
@@ -43,18 +50,24 @@ void app_init(state_t *s) {
         perror("failed to map pool data");
         goto error;
     }
-    
+
     s->pool = wl_shm_create_pool(s->shm, shm_fd, s->pool_size);
     close(shm_fd);
-    
-    size_t idx = 0;
-    size_t offset = SURFACE_H * SURFACE_W * 4 * idx;
-    s->buffer = wl_shm_pool_create_buffer(s->pool, offset, SURFACE_W, 
+
+    s->buffer = wl_shm_pool_create_buffer(s->pool, 0, SURFACE_W, 
                                          SURFACE_H, SURFACE_STRIDE, 
                                          WL_SHM_FORMAT_ARGB8888);
-    s->shm_pixels = (uint32_t *)((uint8_t *)s->pool_data + offset);
+    s->shm_pixels = (uint32_t *)((uint8_t *)s->pool_data);
     s->master_argb = malloc(SURFACE_W * SURFACE_H * sizeof(uint32_t));
+    
+    return;
 
+error:
+    trumpet_destroy(s);
+    exit(EXIT_FAILURE);
+}
+
+void trumpet_start(trumpet_state_t *s) {
     // surface
     s->surface = wl_compositor_create_surface(s->compositor);
     s->layer_surface = 
@@ -81,20 +94,38 @@ void app_init(state_t *s) {
         if (wl_display_roundtrip(s->display) < 0)
             break;
 
-    return;
+    // load display assets
+    trumpet_load(s, s->level);
 
-error:
-    app_free(s);
-    exit(EXIT_FAILURE);
+    // audio
+    pthread_create(&s->audio_th, NULL, trumpet_play, &s->level);
+
+    // render frame callback
+    trumpet_render(s, SURFACE_W * SURFACE_H);
+    wl_surface_attach(s->surface, s->buffer, 0, 0);
+    wl_surface_damage_buffer(s->surface, 0, 0, SURFACE_W, SURFACE_H);
+
+    s->cb = wl_surface_frame(s->surface);
+    wl_callback_add_listener(s->cb, &frame_callback_listener, s);
+
+    wl_surface_commit(s->surface);
 }
 
-void app_free(state_t *s) {
-    s->running = false;
-
+void trumpet_stop(trumpet_state_t *s) {
     if (s->layer_surface)
         zwlr_layer_surface_v1_destroy(s->layer_surface);
     if (s->surface)
         wl_surface_destroy(s->surface);
+    if (s->cb)
+        wl_callback_destroy(s->cb);
+    if (s->audio_th)
+        pthread_cancel(s->audio_th);
+    s->audio_th = 0;
+}
+
+void trumpet_destroy(trumpet_state_t *s) {
+    s->running = false;
+
     if (s->master_argb)
         free(s->master_argb);
     if (s->buffer)

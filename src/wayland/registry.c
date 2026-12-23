@@ -3,13 +3,13 @@
 #include <wayland-client-protocol.h>
 #include <wayland-client.h>
 
-#include "../app.h"
+#include "../trumpet.h"
 #include "registry.h"
 
 static void registry_add_object(void *data, struct wl_registry *registry, 
                                 uint32_t name, const char *interface,
                                 uint32_t version) {
-    struct state *s = data;
+    struct trumpet_state *s = data;
 
     if (!strcmp(interface, wl_compositor_interface.name))
         s->compositor = wl_registry_bind(registry, name, 

@@ -1,7 +1,7 @@
 #include <stdint.h>
 #include <wayland-client.h>
 
-#include "../app.h"
+#include "../trumpet.h"
 #include "../display/trumpet_render.h"
 #include "frame_callback.h"
 
@@ -12,9 +12,13 @@ struct wl_callback_listener frame_callback_listener = {
 };
 
 static void on_frame_done(void *data, struct wl_callback *cb, uint32_t time) {
-    struct state *s = data;
+    struct trumpet_state *s = data;
 
+    if (s->cb != cb)
+        wl_callback_destroy(s->cb);
     wl_callback_destroy(cb);
+    s->cb = NULL;
+
     if (!s->running) 
         return;
 
@@ -23,8 +27,11 @@ static void on_frame_done(void *data, struct wl_callback *cb, uint32_t time) {
     wl_surface_attach(s->surface, s->buffer, 0, 0);
     wl_surface_damage_buffer(s->surface, 0, 0, SURFACE_W, SURFACE_H);
 
-    struct wl_callback *cb_next = wl_surface_frame(s->surface);
-    wl_callback_add_listener(cb_next, &frame_callback_listener, s);
+    s->cb = wl_surface_frame(s->surface);
+    if (!s->cb)
+        return;
+
+    wl_callback_add_listener(s->cb, &frame_callback_listener, s);
 
     wl_surface_commit(s->surface);
 }

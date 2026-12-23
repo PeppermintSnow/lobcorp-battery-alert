@@ -1,11 +1,21 @@
 #include <alsa/asoundlib.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "../trumpet.h"
+
 #include "trumpet_play.h"
 
+static const char *trumpet_audio_paths[] = {
+    [1] = ASSETS_DIR "/trumpet1.wav",
+    [2] = ASSETS_DIR "/trumpet2.wav",
+    [3] = ASSETS_DIR "/trumpet3.wav"
+};
+
 void *trumpet_play(void *arg) {
-    const char *path = arg;
+    const uint8_t *level = arg;
+    const char *path = trumpet_audio_paths[*level];
 
     snd_pcm_t *handle;
     snd_pcm_sframes_t frames;

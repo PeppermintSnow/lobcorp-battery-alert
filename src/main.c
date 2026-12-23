@@ -1,60 +1,34 @@
 #include <pthread.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <sys/mman.h>
 #include <unistd.h>
 
-#include <wayland-client-core.h>
-#include <wayland-client-protocol.h>
+#include <wayland-client.h>
 
-#include "audio/trumpet_play.h"
-#include "app.h"
-#include "display/trumpet_load.h"
-#include "display/trumpet_render.h"
-#include "wayland/frame_callback.h"
+#include "trumpet.h"
 
-int main(int argc, char **argv) {
-    const char trumpet_level = argc < 2 
-        ? '1' 
-        : argv[1][0] < '1' || argv[1][0] > '3' 
-            ? '1'
-            : argv[1][0];
-    const char *trumpet_assets = argc < 3
-        ? "./assets"
-        : argv[2];
+static volatile sig_atomic_t running = 1;
 
-    // init
-    struct state s = {0};
-    app_init(&s);
+void signal_handle(int sig) {
+    running = 0;   
+}
 
-    // load display assets
-    trumpet_load(&s, trumpet_assets, trumpet_level);
+int main() {
+    signal(SIGINT, signal_handle);
+    struct trumpet_state s = {0};
 
-    // audio
-    char audio_path[256];
-    sprintf(audio_path, "%s/trumpet%c.wav", trumpet_assets, trumpet_level);
+    trumpet_init(&s);
+    s.level = 1;
+    trumpet_start(&s);
 
-    pthread_t thread_audio;
-    pthread_create(&thread_audio, NULL, trumpet_play, audio_path);
+    while (running)
+        wl_display_dispatch(s.display);
 
-    // render frame callback
-    trumpet_render(&s, SURFACE_W * SURFACE_H);
-    wl_surface_attach(s.surface, s.buffer, 0, 0);
-    wl_surface_damage_buffer(s.surface, 0, 0, SURFACE_W, SURFACE_H);
+    trumpet_stop(&s);
+    trumpet_destroy(&s);
+    
 
-    struct wl_callback *cb_next = wl_surface_frame(s.surface);
-    wl_callback_add_listener(cb_next, &frame_callback_listener, &s);
-
-    wl_surface_commit(s.surface);
-
-    // loop
-    while (s.running)
-        if (wl_display_dispatch(s.display) < 0)
-            break;
-
-    pthread_join(thread_audio, NULL);
-
-    // cleanup
-    app_free(&s);
     return EXIT_SUCCESS;
 }

@@ -4,13 +4,13 @@
 #include <string.h>
 #include <png.h>
 
-#include "../app.h"
+#include "../trumpet.h"
 #include "trumpet_load.h"
 
-// loads a png image to 
+// loads src image to master argb and a transparent version to shm
 static int trumpet_png_load(uint32_t *pixels, uint32_t *master, size_t bx, 
                            size_t by, uint8_t flip_x, uint8_t flip_y, 
-                           char *path) {
+                           const char *path) {
     png_image img;
     memset(&img, 0, sizeof(img));
     img.version = PNG_IMAGE_VERSION;
@@ -78,15 +78,21 @@ static int trumpet_png_load(uint32_t *pixels, uint32_t *master, size_t bx,
     return EXIT_SUCCESS;
 }
 
-int trumpet_load(state_t *s, const char *assets_path, const char trumpet) {
-    char corner_path[256];
-    char title_path[256];
+static const char *trumpet_corner_paths[] = {
+    [1] = ASSETS_DIR "/corner1.png",
+    [2] = ASSETS_DIR "/corner2.png",
+    [3] = ASSETS_DIR "/corner3.png"
+};
 
-    sprintf(corner_path, "%s/corner%c.png", assets_path, trumpet);
-    sprintf(title_path, "%s/title%c.png", assets_path, trumpet);
+static const char *trumpet_title_paths[] = {
+    [1] = ASSETS_DIR "/title1.png",
+    [2] = ASSETS_DIR "/title2.png",
+    [3] = ASSETS_DIR "/title3.png"
+};
 
-    fflush(stdout);
-    fflush(stdout);
+int trumpet_load(trumpet_state_t *s, const uint8_t level) {
+    const char *corner_path = trumpet_corner_paths[level];
+    const char *title_path = trumpet_title_paths[level];
 
     trumpet_png_load(s->shm_pixels, s->master_argb, 0, 0, 1, 1, corner_path);
     trumpet_png_load(s->shm_pixels, s->master_argb, SURFACE_W, 0, 0, 0, 

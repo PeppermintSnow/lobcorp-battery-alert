@@ -5,7 +5,8 @@
 
 #include <wayland-client.h>
 
-#include "../app.h"
+#include "../trumpet.h"
+#include "trumpet_render.h"
 
 static uint32_t compute_alpha(int min, int max) {
     static bool first_pass = true;
@@ -33,7 +34,7 @@ static uint32_t compute_alpha(int min, int max) {
     return alpha;
 }
 
-void trumpet_render(state_t *s, size_t pixel_count) {
+void trumpet_render(trumpet_state_t *s, size_t pixel_count) {
     uint32_t global_a = compute_alpha(128, 255);
 
     for (size_t i = 0; i < pixel_count; i++) {

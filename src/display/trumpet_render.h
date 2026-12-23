@@ -4,8 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "../app.h"
+#include "../trumpet.h"
 
-void trumpet_render(state_t *s, size_t pixel_count);
+void trumpet_render(trumpet_state_t *s, size_t pixel_count);
 
 #endif
