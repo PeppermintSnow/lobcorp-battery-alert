@@ -8,15 +8,10 @@ BUILD_DIR := build
 GEN_DIR := build/gen
 OBJ_DIR := build/obj
 BENCH_DIR := benchmark
-SYSD_DIR := systemd
-SCRIPT_DIR := scripts
 ASSETS_DIR := assets
 
-SYSD_USER_DIR := $(HOME)/.config/systemd/user
-INSTALL_BIN_DIR := $(HOME)/.local/bin/lobotomy-trumpets
-
 # flags
-CFLAGS ?= -Wall -Wextra -I$(GEN_DIR)
+CFLAGS ?= -Wall -Wextra -I$(GEN_DIR) -g
 LDFLAGS ?= -lwayland-client -lpng -lasound
 
 # protocol files
@@ -37,13 +32,9 @@ OBJS := $(SRCS:$(SRC_DIR)/%.c=$(OBJ_DIR)/%.o) \
 BENCH_SRCS := $(shell find $(BENCH_DIR) -name "*.c")
 BENCH_BINS := $(BENCH_SRCS:$(BENCH_DIR)/%.c=$(BUILD_DIR)/%)
 
-SYSD_SRCS := $(wildcard $(SYSD_DIR)/*)
-SCRIPT_SRCS := $(wildcard $(SCRIPT_DIR)/*)
-SYSD_UNITS := $(addprefix $(SYSD_USER_DIR)/,$(notdir $(SYSD_SRCS)))
+TARGET := $(BUILD_DIR)/lobcorp-bat
 
-TARGET := $(BUILD_DIR)/lobotomy-trumpet
-
-.PHONY: all clean bench systemd-install systemd-uninstall
+.PHONY: all clean bench
 
 all: $(TARGET)
 
@@ -67,7 +58,7 @@ $(WLR_SHELL_SRC): $(WLR_SHELL_XML)
 # benchmarks
 $(BUILD_DIR)/bench_audio: $(BENCH_DIR)/bench_audio.c $(SRC_DIR)/audio/trumpet_play.c
 	mkdir -p $(BUILD_DIR)
-	$(CC) $(CFLAGS) -O2 -g $^ -o $@ $(LDFLAGS) -pthread
+	$(CC) $(CFLAGS) -O2 -g $^ -o $@ $(LDFLAGS)
 
 bench: $(BENCH_BINS)
 	for bin in $(BENCH_BINS); do \
@@ -92,23 +83,6 @@ $(OBJ_DIR)/xdg-shell-protocol.o: $(XDG_SHELL_SRC) $(XDG_SHELL_HDR)
 $(TARGET): $(OBJS)
 	mkdir -p $(BUILD_DIR)
 	$(CC) $(OBJS) -o $@ $(LDFLAGS)
-
-# systemd
-systemd-install: $(TARGET)
-	mkdir -p $(INSTALL_BIN_DIR)
-	cp $(TARGET) $(INSTALL_BIN_DIR)
-	cp $(SCRIPT_SRCS) $(INSTALL_BIN_DIR)
-	cp -r $(ASSETS_DIR) $(INSTALL_BIN_DIR)
-	mkdir -p $(SYSD_USER_DIR)
-	cp $(SYSD_SRCS) $(SYSD_USER_DIR)
-	systemctl --user daemon-reload
-	systemd-analyze --user verify $(notdir $(SYSD_SRCS))
-	systemctl --user enable --now lobotomy-trumpets.timer
-
-systemd-uninstall:
-	systemctl --user disable --now $(notdir $(SYSD_SRCS))
-	rm -rf $(INSTALL_BIN_DIR)
-	rm $(SYSD_UNITS)
 
 # clean
 clean:
