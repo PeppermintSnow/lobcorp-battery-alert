@@ -68,12 +68,15 @@ error:
 }
 
 void trumpet_start(trumpet_state_t *s) {
+    if (s->level == 0)
+        return;
+
     // surface
     s->surface = wl_compositor_create_surface(s->compositor);
     s->layer_surface = 
         zwlr_layer_shell_v1_get_layer_surface(s->layer_shell, s->surface, NULL,
                                               ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
-                                              "lobotomy_trumpets");
+                                              "lobcorp-battery-alert");
     zwlr_layer_surface_v1_add_listener(s->layer_surface, &layer_surface_listener,
                                        s);
     zwlr_layer_surface_v1_set_size(s->layer_surface, SURFACE_W, SURFACE_H);
