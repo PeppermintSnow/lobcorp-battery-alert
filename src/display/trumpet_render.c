@@ -1,4 +1,3 @@
-#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <time.h>
@@ -8,34 +7,30 @@
 #include "../trumpet.h"
 #include "trumpet_render.h"
 
-static uint32_t compute_alpha(int min, int max) {
-    static bool first_pass = true;
-    static int alpha = 0;
-    static int step = 4;
-
-    alpha += step;
+static uint32_t compute_alpha(trumpet_state_t *s, int min, int max) {
+    s->alpha += s->alpha_step;
 
     // max; oscillate backward
-    if (alpha >= max) {
-        alpha = max;
-        step = -step;
-        first_pass = false;
+    if (s->alpha >= max) {
+        s->alpha = max;
+        s->render_first_pass = 0;
+        s->alpha_step = -s->alpha_step;
     }
 
     // min; oscillate forward
-    if (alpha <= min) {
+    if (s->alpha <= min) {
         // first pass; fade-in
-        if (first_pass)
-            return alpha;
-        alpha = min;
-        step = -step;
+        if (s->render_first_pass)
+            return s->alpha;
+        s->alpha = min;
+        s->alpha_step = -s->alpha_step;
     }
 
-    return alpha;
+    return s->alpha;
 }
 
 void trumpet_render(trumpet_state_t *s, size_t pixel_count) {
-    uint32_t global_a = compute_alpha(128, 255);
+    uint32_t global_a = compute_alpha(s, 128, 255);
 
     for (size_t i = 0; i < pixel_count; i++) {
         uint32_t pixel = s->master_argb[i];

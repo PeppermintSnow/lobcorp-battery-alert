@@ -2,7 +2,7 @@
 #define LCORP_TRUMPETS_TRUMPET_H
 
 #include <pthread.h>
-#include <stdbool.h>
+#include <systemd/sd-bus.h>
 #include <wayland-client.h>
 
 #include "wlr-layer-shell-unstable-v1-client.h"
@@ -35,8 +35,8 @@ typedef struct trumpet_state {
     struct zwlr_layer_surface_v1 *layer_surface;
 
     // trumpet flags
-    bool running;           // used for starting/stopping trumpets
-    bool configured;        // wayland config flag
+    uint8_t running;        // used for starting/stopping trumpets
+    uint8_t configured;     // wayland config flag
 
     // app buffers
     uint8_t *pool_data;     // mapped pool data
@@ -44,8 +44,17 @@ typedef struct trumpet_state {
     uint32_t *shm_pixels;   // 4-channel WxH buffer; premultiplied ARGB
     uint32_t *master_argb;  // WxH constant buffer of source image; raw ARGB
     pthread_t audio_th;     // audio worker thread
+
+    // alpha oscillation variables
+    uint8_t render_first_pass;
+    uint16_t alpha;
+    int8_t alpha_step;
+
+    // watcher sd_bus primitives
+    struct sd_bus *bus;
+    struct sd_bus_slot *bus_slot;
                             
-    // watcher
+    // watcher variables
     uint8_t bat_pct;        // current battery percentage
     uint8_t bat_state;      // 1 = charging; 2 = discharging
     uint8_t level;          // current trumpet level

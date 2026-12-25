@@ -18,8 +18,6 @@
 
 void trumpet_init(trumpet_state_t *s) {
     // init
-    s->running = true;
-
     s->display = wl_display_connect(NULL);
     if (!s->display) {
         perror("failed to connect display");
@@ -68,6 +66,11 @@ error:
 }
 
 void trumpet_start(trumpet_state_t *s) {
+    s->running = 1;
+    s->render_first_pass = 1;
+    s->alpha = 0;
+    s->alpha_step = 4;
+
     if (s->level == 0)
         return;
 
@@ -123,11 +126,19 @@ void trumpet_stop(trumpet_state_t *s) {
         wl_callback_destroy(s->cb);
     if (s->audio_th)
         pthread_cancel(s->audio_th);
+
+    wl_display_flush(s->display);
     s->audio_th = 0;
+    s->running = 0;
+    s->configured = 0;
+
+    s->render_first_pass = 1;
+    s->alpha = 0;
+    s->alpha_step = 0;
 }
 
 void trumpet_destroy(trumpet_state_t *s) {
-    s->running = false;
+    s->running = 0;
 
     if (s->master_argb)
         free(s->master_argb);

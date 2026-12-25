@@ -74,6 +74,7 @@ static int trumpet_png_load(uint32_t *pixels, uint32_t *master, size_t bx,
         }
     }
     
+    free(buf);
     png_image_free(&img);
     return EXIT_SUCCESS;
 }
@@ -93,6 +94,9 @@ static const char *trumpet_title_paths[] = {
 int trumpet_load(trumpet_state_t *s, const uint8_t level) {
     const char *corner_path = trumpet_corner_paths[level];
     const char *title_path = trumpet_title_paths[level];
+
+    memset(s->shm_pixels, 0, sizeof(uint32_t) * SURFACE_W * SURFACE_H);
+    memset(s->master_argb, 0, sizeof(uint32_t) * SURFACE_W * SURFACE_H);
 
     trumpet_png_load(s->shm_pixels, s->master_argb, 0, 0, 1, 1, corner_path);
     trumpet_png_load(s->shm_pixels, s->master_argb, SURFACE_W, 0, 0, 0, 

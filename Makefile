@@ -11,8 +11,8 @@ BENCH_DIR := benchmark
 ASSETS_DIR := assets
 
 # flags
-CFLAGS ?= -Wall -Wextra -I$(GEN_DIR) -g
-LDFLAGS ?= -lwayland-client -lpng -lasound
+CFLAGS ?= -Wall -Wextra -I$(GEN_DIR)
+LDFLAGS ?= -lasound -lpng -lsystemd -lwayland-client
 
 # protocol files
 WLR_SHELL_XML ?= /usr/share/wlr-protocols/unstable/wlr-layer-shell-unstable-v1.xml

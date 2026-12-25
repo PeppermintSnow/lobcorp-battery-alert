@@ -1,5 +1,3 @@
-#include <stdbool.h>
-
 #include "wlr-layer-shell-unstable-v1-client.h"
 
 #include "../trumpet.h"
@@ -11,7 +9,7 @@ static void layer_surface_configure(void *data,
     struct trumpet_state *s = data;
 
     zwlr_layer_surface_v1_ack_configure(layer_surface, serial);
-    s->configured = true;
+    s->configured = 1;
 }
 
 static void layer_surface_closed(void *data, 
