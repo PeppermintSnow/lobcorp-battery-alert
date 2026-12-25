@@ -34,7 +34,7 @@ BENCH_BINS := $(BENCH_SRCS:$(BENCH_DIR)/%.c=$(BUILD_DIR)/%)
 
 TARGET := $(BUILD_DIR)/lobcorp-bat
 
-.PHONY: all clean bench
+.PHONY: all clean bench install uninstall
 
 all: $(TARGET)
 
@@ -83,6 +83,33 @@ $(OBJ_DIR)/xdg-shell-protocol.o: $(XDG_SHELL_SRC) $(XDG_SHELL_HDR)
 $(TARGET): $(OBJS)
 	mkdir -p $(BUILD_DIR)
 	$(CC) $(OBJS) -o $@ $(LDFLAGS)
+
+# install
+install: $(TARGET) 
+	mkdir -p ~/.config/systemd/user/
+	mkdir -p ~/.local/share/lobcorp-battery-alert/
+	mkdir -p ~/.local/bin/
+	cp ./assets/* ~/.local/share/lobcorp-battery-alert/
+	cp ./build/lobcorp-bat ~/.local/bin/
+	echo -e "[Unit]\n\
+	Description=Lobotomy corporation trumpet battery alert overlay\n\
+	After=graphical-session.target\n\
+	\n\
+	[Service]\n\
+	Type=simple\n\
+	ExecStart=%h/.local/bin/lobcorp-bat\n\
+	\n\
+	[Install]\n\
+	WantedBy=graphical-session.target\
+	" > ~/.config/systemd/user/lobcorp-battery-alert.service
+	systemctl --user daemon-reload
+	systemctl --user enable --now lobcorp-battery-alert.service
+
+uninstall:
+	systemctl --user disable --now lobcorp-battery-alert.service
+	rm -f ~/.config/systemd/user/lobcorp-battery-alert.service
+	rm -f ~/.local/bin/lobcorp-bat
+	rm -rf ~/.local/share/lobcorp-battery-alert/
 
 # clean
 clean:

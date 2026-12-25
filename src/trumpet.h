@@ -11,8 +11,7 @@
 #define SURFACE_H 1080
 #define SURFACE_STRIDE (SURFACE_W * 4)    // 4 channels per pixel: argb
 
-// #define ASSETS_DIR "~/.local/share/lobcorp-battery-alert"
-#define ASSETS_DIR "./assets"
+#define ASSETS_DIR "/home/snow/.local/share/lobcorp-battery-alert"
 
 #define TRUMPET_ASSET_PATH(piece, level) ASSETS_DIR "/" #piece #level ".png"
 #define TRUMPET_AUDIO_PATH(level) ASSETS_DIR "/trumpet" #level ".wav"
