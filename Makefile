@@ -11,7 +11,7 @@ BENCH_DIR := benchmark
 ASSETS_DIR := assets
 
 # flags
-CFLAGS ?= -Wall -Wextra -I$(GEN_DIR)
+CFLAGS ?= -Wall -Wextra -I$(GEN_DIR) -DASSETS_DIR=\"$(HOME)/.local/share/lobcorp-battery-alert\"
 LDFLAGS ?= -lasound -lpng -lsystemd -lwayland-client
 
 # protocol files
@@ -34,7 +34,7 @@ BENCH_BINS := $(BENCH_SRCS:$(BENCH_DIR)/%.c=$(BUILD_DIR)/%)
 
 TARGET := $(BUILD_DIR)/lobcorp-bat
 
-.PHONY: all clean bench install uninstall
+.PHONY: all clean bench install uninstall reinstall
 
 all: $(TARGET)
 
@@ -91,25 +91,33 @@ install: $(TARGET)
 	mkdir -p ~/.local/bin/
 	cp ./assets/* ~/.local/share/lobcorp-battery-alert/
 	cp ./build/lobcorp-bat ~/.local/bin/
-	echo -e "[Unit]\n\
-	Description=Lobotomy corporation trumpet battery alert overlay\n\
-	After=graphical-session.target\n\
-	\n\
-	[Service]\n\
-	Type=simple\n\
-	ExecStart=%h/.local/bin/lobcorp-bat\n\
-	\n\
-	[Install]\n\
-	WantedBy=graphical-session.target\
-	" > ~/.config/systemd/user/lobcorp-battery-alert.service
+	printf '%s\n' \
+		'[Unit]' \
+		'Description=Lobotomy corporation trumpet battery alert overlay' \
+		'After=graphical-session.target' \
+		'' \
+		'[Service]' \
+		'Type=simple' \
+		'ExecStartPre=/bin/sh -c '\''for i in {1..30}; do [ -n "$$WAYLAND_DISPLAY" ] && exit 0; sleep 1; done; exit 1'\''' \
+		'ExecStart=%h/.local/bin/lobcorp-bat' \
+		'Restart=on-failure' \
+		'RestartSec=5' \
+		'' \
+		'[Install]' \
+		'WantedBy=default.target' \
+		> ~/.config/systemd/user/lobcorp-battery-alert.service
 	systemctl --user daemon-reload
 	systemctl --user enable --now lobcorp-battery-alert.service
 
 uninstall:
-	systemctl --user disable --now lobcorp-battery-alert.service
+	systemctl --user disable --now lobcorp-battery-alert.service || true
 	rm -f ~/.config/systemd/user/lobcorp-battery-alert.service
 	rm -f ~/.local/bin/lobcorp-bat
 	rm -rf ~/.local/share/lobcorp-battery-alert/
+
+reinstall:
+	$(MAKE) uninstall
+	$(MAKE) install
 
 # clean
 clean:

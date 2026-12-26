@@ -11,7 +11,10 @@
 #define SURFACE_H 1080
 #define SURFACE_STRIDE (SURFACE_W * 4)    // 4 channels per pixel: argb
 
-#define ASSETS_DIR "/home/snow/.local/share/lobcorp-battery-alert"
+// for linting purposes only; use cflags to inject actual path
+#ifndef ASSETS_DIR
+#define ASSETS_DIR "" 
+#endif
 
 #define TRUMPET_ASSET_PATH(piece, level) ASSETS_DIR "/" #piece #level ".png"
 #define TRUMPET_AUDIO_PATH(level) ASSETS_DIR "/trumpet" #level ".wav"
